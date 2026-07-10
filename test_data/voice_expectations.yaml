@@ -1,0 +1,38 @@
+hello_meta:
+  display_name: "hello,meta"
+  language: "en"
+  audio: "语音音频/英文/hello,meta.mp3"
+  expected_protocol: "WAKE_PROTOCOL"
+  timeout_sec: 3
+  response_window_sec: 8
+  required_logs:
+    - "BT: Have Speech"
+    - "BT : awaken"
+  eye_logs:
+    required:
+      - "eye_blink.gif"
+      - "eye_speech.gif"
+  audio_logs:
+    required:
+      - "/0007.mp3"
+  motor_logs:
+    head:
+      required: true
+      min_count: 1
+      angle_min: -90
+      angle_max: 90
+    neck:
+      required: true
+      min_count: 1
+      angle_min: -90
+      angle_max: 90
+    tail:
+      required: false
+      min_count: 0
+      angle_min: -90
+      angle_max: 90
+
+hi_meta:
+  inherit_expectation: "hello_meta"
+  display_name: "hi,meta"
+  audio: "语音音频/英文/hi,meta.mp3"

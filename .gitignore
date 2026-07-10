@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+
+.pytest_cache/
+.vscode/
+.agents/
+
+results/
+tools/results/
+
+.env
+.venv/
+venv/
+
+*.log

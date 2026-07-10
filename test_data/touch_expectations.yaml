@@ -1,0 +1,71 @@
+touch_head_short:
+  display_name: "short touch head"
+  operator_prompt: "Please short-touch the head area, then click OK."
+  response_window_sec: 8
+  eye_logs:
+    required:
+      - "eye_blink.gif"
+  motor_logs:
+    head:
+      required: true
+      min_count: 1
+      angle_min: -90
+      angle_max: 90
+    neck:
+      required: false
+      min_count: 0
+      angle_min: -90
+      angle_max: 90
+    tail:
+      required: false
+      min_count: 0
+      angle_min: -90
+      angle_max: 90
+
+touch_back_short:
+  display_name: "short touch back"
+  operator_prompt: "Please short-touch the back area, then click OK."
+  response_window_sec: 8
+  eye_logs:
+    required:
+      - "eye_blink.gif"
+  motor_logs:
+    head:
+      required: false
+      min_count: 0
+      angle_min: -90
+      angle_max: 90
+    neck:
+      required: false
+      min_count: 0
+      angle_min: -90
+      angle_max: 90
+    tail:
+      required: true
+      min_count: 1
+      angle_min: -90
+      angle_max: 90
+
+touch_head_fixed_actions:
+  display_name: "short touch head fixed actions"
+  operator_prompt: "Please short-touch the head area with fixed-action firmware, then click OK."
+  response_window_sec: 20
+  fixed_action_firmware: false
+  expected_actions:
+    - action_id: 1
+    - action_id: 2
+    - action_id: 3
+    - action_id: 4
+    - action_id: 5
+    - action_id: 6
+    - action_id: 7
+    - action_id: 8
+  eye_logs:
+    required:
+      - "eye_blink.gif"
+  motor_logs:
+    head:
+      required: true
+      min_count: 8
+      angle_min: -90
+      angle_max: 90
