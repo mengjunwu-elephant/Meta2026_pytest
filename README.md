@@ -228,4 +228,3 @@ expected_protocol: "WAKE_PROTOCOL"
 - 当前仍是初版框架，尚未展开全部中英文语音指令和全部触摸场景。
 - 当前 motor 断言主要校验电机日志存在、次数和角度范围，后续可升级为动作顺序和精确角度断言。
 - `results/`、`.pytest_cache/`、`__pycache__/` 等运行产物已被 `.gitignore` 排除。
-- 当前本地分支可能领先远程，如果推送失败，网络恢复后执行 `git push` 即可。
