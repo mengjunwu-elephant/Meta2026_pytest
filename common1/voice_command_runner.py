@@ -1,13 +1,111 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from common1 import logger
 from common1.audio_player import AudioPlayer
 from common1.config_loader import project_path
-from common1.log_assertions import assert_expected_response, protocol_pattern
+from common1.log_assertions import (
+    assert_expected_response,
+    motor_summary,
+    parse_motor_movements,
+    protocol_pattern,
+)
 from common1.report_utils import attach_json, attach_text, step
 from common1.serial_client import SerialClient
+
+
+WAKE_PROTOCOL = "4F 00 01 01 5B"
+SWITCH_EN_PROTOCOL = "4F 01 01 19 78"
+SWITCH_ZH_PROTOCOL = "4F 01 01 1A 71"
+
+
+@dataclass(frozen=True)
+class ControlCommand:
+    audio: str
+    protocol: str
+    label: str
+
+
+def _play_control(
+    command: ControlCommand,
+    serial_client: SerialClient,
+    audio_player: AudioPlayer,
+    timeout_sec: float = 5.0,
+) -> None:
+    path = project_path(command.audio)
+    logger.info("Control command: label=%s, audio=%s", command.label, path)
+    serial_client.clear_buffer()
+    audio_player.play_and_wait(path)
+    match = serial_client.wait_for(protocol_pattern(command.protocol), timeout_sec)
+    serial_client.collect_until_idle(
+        include_since=match.timestamp,
+        idle_sec=1.5,
+        max_sec=8.0,
+        min_sec=2.5,
+    )
+
+
+def _wake_command(language: str) -> ControlCommand:
+    if language == "en":
+        return ControlCommand("voice_audio/英文/hello,meta.mp3", WAKE_PROTOCOL, "English wake-up")
+    return ControlCommand("voice_audio/中文/你好，米塔.mp3", WAKE_PROTOCOL, "Chinese wake-up")
+
+
+def _custom_cleanup(expectation: dict[str, Any]) -> ControlCommand | None:
+    cleanup = expectation.get("cleanup")
+    if not cleanup:
+        return None
+    return ControlCommand(cleanup["audio"], cleanup["protocol"], cleanup.get("label", "case cleanup"))
+
+
+def _prepare_case(
+    expectation: dict[str, Any],
+    serial_client: SerialClient,
+    audio_player: AudioPlayer,
+    cleanup_commands: list[ControlCommand],
+) -> None:
+    language = expectation.get("language", "zh")
+    if language == "en":
+        _play_control(
+            ControlCommand("voice_audio/中文/切换英文.mp3", SWITCH_EN_PROTOCOL, "switch to English"),
+            serial_client,
+            audio_player,
+        )
+        if not expectation.get("leaves_language_zh", False):
+            cleanup_commands.append(
+                ControlCommand(
+                    "voice_audio/英文/Switch to Chinese.mp3",
+                    SWITCH_ZH_PROTOCOL,
+                    "restore Chinese",
+                )
+            )
+
+    if not expectation.get("is_wake_command", False):
+        _play_control(_wake_command(language), serial_client, audio_player)
+
+    cleanup = _custom_cleanup(expectation)
+    if cleanup:
+        cleanup_commands.append(cleanup)
+
+
+def _log_motor_summary(case_key: str, response_text: str) -> list[dict[str, Any]]:
+    summary = motor_summary(response_text)
+    for movement in parse_motor_movements(response_text):
+        logger.info(
+            "Motor angle: case=%s, motor=%s, sequence=%s, target=%s, actual=%s, "
+            "error=%s, speed=%s",
+            case_key,
+            movement.motor,
+            movement.sequence,
+            movement.target_angle,
+            movement.actual_angle,
+            movement.error,
+            movement.speed,
+        )
+    return summary
 
 
 def run_voice_command(
@@ -16,54 +114,58 @@ def run_voice_command(
     serial_client: SerialClient,
     audio_player: AudioPlayer,
 ) -> str:
-    audio_path = project_path(expectation["audio"])
-    timeout_sec = float(expectation.get("timeout_sec", 3))
-    response_window_sec = float(expectation.get("response_window_sec", 8))
+    audio_path: Path = project_path(expectation["audio"])
+    timeout_sec = float(expectation.get("timeout_sec", 5))
+    response_max_sec = float(expectation.get("response_max_sec", 20))
+    response_idle_sec = float(expectation.get("response_idle_sec", 1.5))
+    response_min_sec = float(expectation.get("response_min_sec", 5))
     protocol = expectation["expected_protocol"]
     display_name = expectation.get("display_name", case_key)
 
-    logger.info("开始执行语音指令用例: case=%s, display_name=%s", case_key, display_name)
     logger.info(
-        "语音用例参数: audio=%s, protocol=%s, timeout=%ss, response_window=%ss",
-        audio_path,
-        protocol,
-        timeout_sec,
-        response_window_sec,
+        "Starting voice case: case=%s, display_name=%s, language=%s",
+        case_key,
+        display_name,
+        expectation.get("language"),
     )
+    cleanup_commands: list[ControlCommand] = []
+    response_text = ""
+    try:
+        with step("准备设备语言和唤醒状态"):
+            _prepare_case(expectation, serial_client, audio_player, cleanup_commands)
 
-    with step("加载语音指令期望"):
-        attach_json(f"{case_key} 期望配置", expectation)
-        attach_text("音频路径", str(audio_path))
-        attach_text("期望协议码", protocol)
+        with step("加载语音指令期望"):
+            attach_json(f"{case_key} 期望配置", expectation)
+            attach_text("音频路径", str(audio_path))
+            attach_text("期望协议", protocol)
 
-    with step("清空串口缓存"):
-        logger.info("语音用例步骤: 清空串口缓存")
-        serial_client.clear_buffer()
-        attach_text("串口缓存状态", "已清空")
+        with step("播放语音并等待协议返回"):
+            serial_client.clear_buffer()
+            audio_player.play_and_wait(audio_path)
+            match = serial_client.wait_for(protocol_pattern(protocol), timeout_sec)
+            attach_text("命中的协议日志", match.text)
 
-    with step("播放语音音频"):
-        logger.info("语音用例步骤: 播放音频 %s", audio_path)
-        audio_player.play_and_wait(audio_path)
-        attach_text("已播放音频", str(audio_path))
+        with step("采集本次响应日志"):
+            response_text = serial_client.collect_until_idle(
+                include_since=match.timestamp,
+                idle_sec=response_idle_sec,
+                max_sec=response_max_sec,
+                min_sec=response_min_sec,
+            )
+            if match.text not in response_text:
+                response_text = match.text + "\n" + response_text
+            attach_text(f"{case_key} 串口响应日志", response_text)
 
-    with step("等待串口协议返回"):
-        logger.info("语音用例步骤: 等待协议返回 %s", protocol)
-        match = serial_client.wait_for(protocol_pattern(protocol), timeout_sec)
-        logger.info("语音用例命中协议日志: %s", match.text)
-        attach_text("命中的协议日志行", match.text)
-
-    with step("截取本次响应日志窗口"):
-        logger.info("语音用例步骤: 截取响应日志窗口 %ss", response_window_sec)
-        response_text = serial_client.collect_for(response_window_sec, include_since=match.timestamp)
-        if match.text not in response_text:
-            response_text = match.text + "\n" + response_text
-        logger.info("语音用例响应日志行数: %s", len(response_text.splitlines()))
-        attach_text(f"{case_key} 串口响应日志", response_text)
-
-    with step("断言协议、眼部动画、音频和电机日志"):
-        logger.info("语音用例步骤: 执行日志断言")
-        assert_expected_response(response_text, expectation)
-        logger.info("语音指令用例通过: case=%s", case_key)
-        attach_text("断言结果", "通过")
-
-    return response_text
+        with step("汇总并校验协议、动画、音频和动作"):
+            summary = _log_motor_summary(case_key, response_text)
+            attach_json("电机逐次角度汇总", summary)
+            assert_expected_response(response_text, expectation)
+            attach_text("断言结果", "通过")
+            logger.info("Voice command passed: case=%s", case_key)
+        return response_text
+    finally:
+        for command in reversed(cleanup_commands):
+            try:
+                _play_control(command, serial_client, audio_player)
+            except Exception:
+                logger.exception("Case cleanup failed: case=%s, cleanup=%s", case_key, command.label)

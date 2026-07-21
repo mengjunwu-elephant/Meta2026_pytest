@@ -48,6 +48,9 @@ def main() -> int:
         baudrate=baudrate,
         allure_dir=args.allure_dir,
         verbose=args.verbose,
+        language=args.language,
+        protocol=args.protocol,
+        category=args.category,
     )
 
     logger.info("主入口启动测试: suite=%s, case=%s, pytest_args=%s", suite, case_key, pytest_args)
@@ -82,6 +85,13 @@ def parse_args() -> argparse.Namespace:
         dest="interactive_case",
         help="交互模式下不询问具体 case，直接运行整个 suite",
     )
+    parser.add_argument("--language", choices=("zh", "en"), help="Filter Chinese or English voice cases")
+    parser.add_argument("--protocol", help="Filter one voice protocol, for example '4F 01 01 01 30'")
+    parser.add_argument(
+        "--category",
+        choices=("random_action", "stateful"),
+        help="Filter random-action or stateful voice cases",
+    )
     parser.set_defaults(interactive_case=True)
     return parser.parse_args()
 
@@ -94,6 +104,9 @@ def build_pytest_args(
     baudrate: str,
     allure_dir: str,
     verbose: bool,
+    language: str | None = None,
+    protocol: str | None = None,
+    category: str | None = None,
 ) -> list[str]:
     target = SUITE_PATHS[suite]
     pytest_args = [target, f"--alluredir={allure_dir}"]
@@ -109,6 +122,12 @@ def build_pytest_args(
         pytest_args.extend(["--metacat-serial-port", serial_port])
     if baudrate:
         pytest_args.extend(["--metacat-baudrate", baudrate])
+    if language:
+        pytest_args.extend(["--voice-language", language])
+    if protocol:
+        pytest_args.extend(["--voice-protocol", protocol])
+    if category:
+        pytest_args.extend(["-m", category])
 
     return pytest_args
 

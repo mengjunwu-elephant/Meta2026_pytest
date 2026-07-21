@@ -88,6 +88,42 @@ class SerialClient:
         logger.info("串口日志窗口收集完成: lines=%s", len(lines))
         return "\n".join(line.text for line in lines)
 
+    def collect_until_idle(
+        self,
+        *,
+        include_since: float,
+        idle_sec: float = 1.5,
+        max_sec: float = 20.0,
+        min_sec: float = 3.0,
+    ) -> str:
+        """Collect a response until the serial stream becomes quiet or reaches its deadline."""
+        logger.info(
+            "Collecting serial response: idle=%ss, max=%ss, min=%ss",
+            idle_sec,
+            max_sec,
+            min_sec,
+        )
+        start = time.monotonic()
+        last_change = start
+        previous_count = -1
+        while True:
+            now = time.monotonic()
+            with self._lock:
+                count = sum(1 for line in self._lines if line.timestamp >= include_since)
+            if count != previous_count:
+                previous_count = count
+                last_change = now
+            if now - start >= max_sec:
+                break
+            if now - start >= min_sec and now - last_change >= idle_sec:
+                break
+            time.sleep(0.05)
+
+        with self._lock:
+            lines = [line for line in self._lines if line.timestamp >= include_since]
+        logger.info("Serial response collection completed: lines=%s", len(lines))
+        return "\n".join(line.text for line in lines)
+
     def recent_text(self, seconds: float) -> str:
         since = time.monotonic() - seconds
         with self._lock:

@@ -18,6 +18,35 @@ LOG_FILE = Path("results") / "metacat.log"
 def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption("--metacat-serial-port", action="store", default=None)
     parser.addoption("--metacat-baudrate", action="store", default="115200")
+    parser.addoption("--voice-language", choices=("zh", "en"), default=None)
+    parser.addoption("--voice-protocol", action="store", default=None)
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    language = config.getoption("--voice-language")
+    protocol = config.getoption("--voice-protocol")
+    if not language and not protocol:
+        return
+
+    expectations = load_expectations("test_data/voice_expectations.yaml")
+    selected: list[pytest.Item] = []
+    deselected: list[pytest.Item] = []
+    expected_protocol = " ".join(protocol.upper().split()) if protocol else None
+    for item in items:
+        callspec = getattr(item, "callspec", None)
+        case_key = callspec.params.get("case_key") if callspec else None
+        expectation = expectations.get(case_key) if case_key else None
+        if expectation is None:
+            selected.append(item)
+            continue
+        matches_language = not language or expectation["language"] == language
+        actual_protocol = " ".join(expectation["expected_protocol"].upper().split())
+        matches_protocol = not expected_protocol or actual_protocol == expected_protocol
+        (selected if matches_language and matches_protocol else deselected).append(item)
+
+    if deselected:
+        config.hook.pytest_deselected(items=deselected)
+        items[:] = selected
 
 
 @pytest.fixture(autouse=True)

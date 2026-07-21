@@ -1,38 +1,424 @@
+# One entry per audio file. Synonyms inherit the complete behavior of the first
+# entry for their protocol and override only presentation/audio metadata.
+
 hello_meta:
   display_name: "hello,meta"
-  language: "en"
+  language: en
   audio: "voice_audio/英文/hello,meta.mp3"
-  expected_protocol: "WAKE_PROTOCOL"
-  timeout_sec: 3
-  response_window_sec: 8
-  required_logs:
-    - "BT: Have Speech"
-    - "BT : awaken"
-  eye_logs:
-    required:
-      - "eye_blink.gif"
-      - "eye_speech.gif"
-  audio_logs:
-    required:
-      - "/0007.mp3"
+  expected_protocol: "4F 00 01 01 5B"
+  is_wake_command: true
+  tags: [wake]
+  eye_logs: {required: ["eye_star.gif"]}
+  audio_logs: {required: ["/0007.mp3"]}
   motor_logs:
-    head:
-      required: true
-      min_count: 1
-      angle_min: -90
-      angle_max: 90
-    neck:
-      required: true
-      min_count: 1
-      angle_min: -90
-      angle_max: 90
-    tail:
-      required: false
-      min_count: 0
-      angle_min: -90
-      angle_max: 90
+    head: {mode: fixed, expected_angles: [30], expected_speeds: [60], actual_tolerance: 2}
 
 hi_meta:
-  inherit_expectation: "hello_meta"
+  inherit_expectation: hello_meta
   display_name: "hi,meta"
   audio: "voice_audio/英文/hi,meta.mp3"
+
+ni_hao_meta:
+  inherit_expectation: hello_meta
+  display_name: "你好，米塔"
+  language: zh
+  audio: "voice_audio/中文/你好，米塔.mp3"
+
+hai_meta:
+  inherit_expectation: ni_hao_meta
+  display_name: "嗨，米塔"
+  audio: "voice_audio/中文/嗨，米塔.mp3"
+
+good_girl:
+  display_name: "Good girl"
+  language: en
+  audio: "voice_audio/英文/Good girl.mp3"
+  expected_protocol: "4F 01 01 01 30"
+  tags: [random_action]
+  eye_logs: {required: ["eye_star.gif"]}
+  audio_logs: &random_audio {any_of: ["/0001.mp3", "/0003.mp3", "/0004.mp3", "/0009.mp3", "/0011.mp3"]}
+  motor_logs:
+    head: &random_head_2_3 {mode: random, group: head_motion, min_count: 2, max_count: 3, angle_min: -45, angle_max: 45, actual_tolerance: 2}
+    neck: *random_head_2_3
+    tail: &random_tail_1_3 {mode: random, count_unit: cycles, min_count: 1, max_count: 3, angle_min: -45, angle_max: 45, actual_tolerance: 2}
+
+good_boy: {inherit_expectation: good_girl, display_name: "Good boy", audio: "voice_audio/英文/Good boy.mp3"}
+good_kid: {inherit_expectation: good_girl, display_name: "Good kid", audio: "voice_audio/英文/Good kid.mp3"}
+hao_hai_zi: {inherit_expectation: good_girl, display_name: "好孩子", language: zh, audio: "voice_audio/中文/好孩子.mp3"}
+
+you_so_cute:
+  display_name: "you so cute"
+  language: en
+  audio: "voice_audio/英文/you so cute.mp3"
+  expected_protocol: "4F 01 01 02 39"
+  tags: [random_action]
+  eye_logs: {required: ["eye_head.gif"]}
+  audio_logs: *random_audio
+  motor_logs:
+    head: *random_head_2_3
+    tail: *random_tail_1_3
+
+ni_hao_ke_ai_a: {inherit_expectation: you_so_cute, display_name: "你好可爱啊", language: zh, audio: "voice_audio/中文/你好可爱啊.mp3"}
+tai_ke_ai_le: {inherit_expectation: ni_hao_ke_ai_a, display_name: "太可爱了", audio: "voice_audio/中文/太可爱了.mp3"}
+
+go_to_sleep:
+  display_name: "go to sleep"
+  language: en
+  audio: "voice_audio/英文/go to sleep.mp3"
+  expected_protocol: "4F 01 01 03 3E"
+  tags: [stateful]
+  eye_logs: {required: ["eye_sleep.gif"]}
+  cleanup: {audio: "voice_audio/英文/hello,meta.mp3", protocol: "4F 00 01 01 5B", label: "wake after sleep"}
+
+shui_jiao_ba: {inherit_expectation: go_to_sleep, display_name: "睡觉吧", language: zh, audio: "voice_audio/中文/睡觉吧.mp3", cleanup: {audio: "voice_audio/中文/你好，米塔.mp3", protocol: "4F 00 01 01 5B", label: "休眠后唤醒"}}
+guai_guai_shui_jiao_ba: {inherit_expectation: shui_jiao_ba, display_name: "乖乖睡觉吧", audio: "voice_audio/中文/乖乖睡觉吧.mp3"}
+
+hello_baby:
+  display_name: "Hello baby"
+  language: en
+  audio: "voice_audio/英文/Hello baby.mp3"
+  expected_protocol: "4F 01 01 04 2B"
+  tags: [random_action]
+  eye_logs: {required: ["eye_star.gif"]}
+  audio_logs: {required: ["/0007.mp3"]}
+  motor_logs:
+    head: {mode: fixed, expected_angles: [30], expected_speeds: [60], actual_tolerance: 2}
+    tail: *random_tail_1_3
+
+ni_hao_bao_bei: {inherit_expectation: hello_baby, display_name: "你好，宝贝", language: zh, audio: "voice_audio/中文/你好，宝贝.mp3"}
+
+give_me_a_kiss:
+  display_name: "give me a kiss"
+  language: en
+  audio: "voice_audio/英文/give me a kiss.mp3"
+  expected_protocol: "4F 01 01 05 2C"
+  eye_logs: {required: ["eye_head.gif"]}
+  audio_logs: {required: ["/0004.mp3"]}
+
+qin_qin_ni_ba: {inherit_expectation: give_me_a_kiss, display_name: "亲亲你吧", language: zh, audio: "voice_audio/中文/亲亲你吧.mp3"}
+
+i_miss_you:
+  display_name: "I miss you"
+  language: en
+  audio: "voice_audio/英文/I miss you.mp3"
+  expected_protocol: "4F 01 01 06 25"
+  tags: [random_action]
+  eye_logs: {required: ["eye_star.gif"]}
+  motor_logs:
+    head: {mode: fixed, expected_angles: [30], expected_speeds: [60], actual_tolerance: 2}
+    tail: *random_tail_1_3
+
+xiang_ni_la: {inherit_expectation: i_miss_you, display_name: "想你啦", language: zh, audio: "voice_audio/中文/想你啦.mp3"}
+
+no_metacat:
+  display_name: "No, metacat"
+  language: en
+  audio: "voice_audio/英文/No, metacat.mp3"
+  expected_protocol: "4F 01 01 07 22"
+  tags: [random_action]
+  eye_logs: {required: ["eye_blink.gif"]}
+  audio_logs: *random_audio
+  motor_logs:
+    head: &random_head_1_2 {mode: random, group: head_motion, min_count: 1, max_count: 2, angle_min: -45, angle_max: 45, actual_tolerance: 2}
+    neck: *random_head_1_2
+
+no_you_cant: {inherit_expectation: no_metacat, display_name: "No, you can't", audio: "voice_audio/英文/No, you can't.mp3"}
+bu_ke_yi_meta: {inherit_expectation: no_metacat, display_name: "不可以米塔", language: zh, audio: "voice_audio/中文/不可以米塔.mp3"}
+bu_ke_yi: {inherit_expectation: bu_ke_yi_meta, display_name: "不可以", audio: "voice_audio/中文/不可以.mp3"}
+
+thank_you:
+  display_name: "Thank you"
+  language: en
+  audio: "voice_audio/英文/Thank you.mp3"
+  expected_protocol: "4F 01 01 08 0F"
+  eye_logs: {required: ["eye_blink.gif"]}
+  audio_logs: *random_audio
+
+xie_xie_ni: {inherit_expectation: thank_you, display_name: "谢谢你", language: zh, audio: "voice_audio/中文/谢谢你.mp3"}
+
+love_you:
+  display_name: "Love you"
+  language: en
+  audio: "voice_audio/英文/Love you.mp3"
+  expected_protocol: "4F 01 01 09 08"
+  tags: [random_action]
+  eye_logs: {required: ["eye_head.gif"]}
+  audio_logs: *random_audio
+  motor_logs:
+    head: *random_head_2_3
+    neck: *random_head_2_3
+    tail: *random_tail_1_3
+
+ai_ni_yo: {inherit_expectation: love_you, display_name: "爱你哟", language: zh, audio: "voice_audio/中文/爱你哟.mp3"}
+ai_ni_meta: {inherit_expectation: ai_ni_yo, display_name: "爱你米塔", audio: "voice_audio/中文/爱你米塔.mp3"}
+wo_ai_ni: {inherit_expectation: ai_ni_yo, display_name: "我爱你", audio: "voice_audio/中文/我爱你.mp3"}
+
+move_your_head:
+  display_name: "move your head"
+  language: en
+  audio: "voice_audio/英文/move your head.mp3"
+  expected_protocol: "4F 01 01 0A 01"
+  eye_logs: {required: ["eye_light.gif"]}
+  motor_logs:
+    head: {mode: fixed, expected_angles: [30, -30], expected_speeds: [60, 60], actual_tolerance: 2}
+    neck: {mode: fixed, expected_angles: [30, -30], expected_speeds: [60, 60], actual_tolerance: 2}
+
+dong_dong_ni_de_tou: {inherit_expectation: move_your_head, display_name: "动动你的头", language: zh, audio: "voice_audio/中文/动动你的头.mp3"}
+dong_dong_tou: {inherit_expectation: dong_dong_ni_de_tou, display_name: "动动头", audio: "voice_audio/中文/动动头.mp3"}
+yao_yao_tou: {inherit_expectation: dong_dong_ni_de_tou, display_name: "摇摇头", audio: "voice_audio/中文/摇摇头.mp3"}
+shake_your_head: {inherit_expectation: move_your_head, display_name: "shake your head", audio: "voice_audio/英文/shake your head.mp3"}
+
+open_your_eyes:
+  display_name: "open your eyes"
+  language: en
+  audio: "voice_audio/英文/open your eyes.mp3"
+  expected_protocol: "4F 01 01 0B 06"
+  eye_logs: {required: ["eye_open.gif"]}
+  audio_logs: *random_audio
+  motor_logs:
+    head: {mode: fixed, expected_angles: [30], expected_speeds: [60], actual_tolerance: 2}
+
+zheng_kai_yan_jing: {inherit_expectation: open_your_eyes, display_name: "睁开眼睛", language: zh, audio: "voice_audio/中文/睁开眼睛.mp3"}
+zheng_yan_kan_kan_wo: {inherit_expectation: zheng_kai_yan_jing, display_name: "睁眼看看我", audio: "voice_audio/中文/睁眼看看我.mp3"}
+
+come_and_eat:
+  display_name: "Come and eat"
+  language: en
+  audio: "voice_audio/英文/Come and eat.mp3"
+  expected_protocol: "4F 01 01 0C 13"
+  response_max_sec: 20
+  eye_logs: {required: ["eye_star.gif"]}
+  motor_logs:
+    head: {mode: fixed, expected_angles: [-30, 30, 10], expected_speeds: [60, 60, 60], actual_tolerance: 2}
+    neck: {mode: fixed, expected_angles: [30, -30, -30], expected_speeds: [60, 60, 60], actual_tolerance: 2}
+
+chi_fan_le: {inherit_expectation: come_and_eat, display_name: "吃饭了", language: zh, audio: "voice_audio/中文/吃饭了.mp3"}
+kai_fan_le: {inherit_expectation: chi_fan_le, display_name: "开饭了", audio: "voice_audio/中文/开饭了.mp3"}
+
+shake_your_tail:
+  display_name: "Shake your Tail"
+  language: en
+  audio: "voice_audio/英文/Shake your Tail.mp3"
+  expected_protocol: "4F 01 01 0D 14"
+  tags: [random_action]
+  eye_logs: {required: ["eye_light.gif"]}
+  audio_logs: *random_audio
+  motor_logs:
+    tail: {mode: random, count_unit: cycles, min_count: 2, max_count: 3, angle_min: -45, angle_max: 45, actual_tolerance: 2}
+
+dong_dong_wei_ba: {inherit_expectation: shake_your_tail, display_name: "动动尾巴", language: zh, audio: "voice_audio/中文/动动尾巴.mp3"}
+yao_yao_wei_ba: {inherit_expectation: dong_dong_wei_ba, display_name: "摇摇尾巴", audio: "voice_audio/中文/摇摇尾巴.mp3"}
+yao_yao_ni_de_wei_ba: {inherit_expectation: dong_dong_wei_ba, display_name: "摇摇你的尾巴", audio: "voice_audio/中文/摇摇你的尾巴.mp3"}
+
+look_away:
+  display_name: "Look away"
+  language: en
+  audio: "voice_audio/英文/Look away.mp3"
+  expected_protocol: "4F 01 01 0E 1D"
+  tags: [random_action]
+  response_max_sec: 25
+  eye_logs: {required: ["eye_blink.gif"]}
+  motor_logs:
+    neck: {mode: random, min_count: 1, max_count: 1, angle_min: -30, angle_max: 30, actual_tolerance: 2}
+    tail: {mode: random, count_unit: cycles, allowed_counts: [1, 3, 5, 7], angle_min: -45, angle_max: 45, actual_tolerance: 2}
+
+ba_tou_zhuan_guo_qu: {inherit_expectation: look_away, display_name: "把头转过去", language: zh, audio: "voice_audio/中文/把头转过去.mp3"}
+
+be_quiet:
+  display_name: "be quite"
+  language: en
+  audio: "voice_audio/英文/be quite.mp3"
+  expected_protocol: "4F 01 01 0F 1A"
+  eye_logs: {required: ["eye_sleep.gif"]}
+
+an_jing_dian: {inherit_expectation: be_quiet, display_name: "安静点", language: zh, audio: "voice_audio/中文/安静点.mp3"}
+
+do_not_move:
+  display_name: "do not move"
+  language: en
+  audio: "voice_audio/英文/do not move.mp3"
+  expected_protocol: "4F 01 01 10 47"
+  eye_logs: {required: ["eye_sleep.gif"]}
+  audio_logs: *random_audio
+  motor_logs:
+    head: {mode: fixed, expected_angles: [0], expected_speeds: [60], actual_tolerance: 2}
+    neck: {mode: fixed, expected_angles: [0], expected_speeds: [60], actual_tolerance: 2}
+    tail: {mode: fixed, expected_angles: [0], expected_speeds: [60], actual_tolerance: 2}
+
+bu_yao_dong: {inherit_expectation: do_not_move, display_name: "不要动", language: zh, audio: "voice_audio/中文/不要动.mp3"}
+
+do_you_purr:
+  display_name: "Do you purr"
+  language: en
+  audio: "voice_audio/英文/Do you purr.mp3"
+  expected_protocol: "4F 01 01 11 40"
+  eye_logs: {required: ["eye_sleepy_close.gif"]}
+  audio_logs: {required: ["/0002.mp3"]}
+
+ni_hui_da_hu_lu_ma: {inherit_expectation: do_you_purr, display_name: "你会打呼噜吗", language: zh, audio: "voice_audio/中文/你会打呼噜吗.mp3"}
+da_hu_lu: {inherit_expectation: ni_hui_da_hu_lu_ma, display_name: "打呼噜", audio: "voice_audio/中文/打呼噜.mp3"}
+
+look_up:
+  display_name: "look up"
+  language: en
+  audio: "voice_audio/英文/look up.mp3"
+  expected_protocol: "4F 01 01 12 49"
+  eye_logs: {required: ["eye_lookup.gif"]}
+  audio_logs: *random_audio
+  motor_logs:
+    head: {mode: fixed, expected_angles: [30], expected_speeds: [60], actual_tolerance: 2}
+
+tai_tou_kan_kan: {inherit_expectation: look_up, display_name: "抬头看看", language: zh, audio: "voice_audio/中文/抬头看看.mp3"}
+
+look_down:
+  display_name: "look down"
+  language: en
+  audio: "voice_audio/英文/look down.mp3"
+  expected_protocol: "4F 01 01 13 4E"
+  eye_logs: {required: ["eye_lookdown.gif"]}
+  audio_logs: *random_audio
+  motor_logs:
+    head: {mode: fixed, expected_angles: [-30], expected_speeds: [60], actual_tolerance: 2}
+
+di_tou_kan_kan: {inherit_expectation: look_down, display_name: "低头看看", language: zh, audio: "voice_audio/中文/低头看看.mp3"}
+
+darker_eyes:
+  display_name: "Darker eyes"
+  language: en
+  audio: "voice_audio/英文/Darker eyes.mp3"
+  expected_protocol: "4F 01 01 14 5B"
+  eye_logs: &gou_eye {required: ["eye_gou.gif"]}
+  audio_logs: *random_audio
+  motor_logs: &head_up_motor
+    head: {mode: fixed, expected_angles: [30], expected_speeds: [60], actual_tolerance: 2}
+
+yan_jing_an_yi_dian: {inherit_expectation: darker_eyes, display_name: "眼睛暗一点", language: zh, audio: "voice_audio/中文/眼睛暗一点.mp3"}
+yan_jing_bian_an_dian: {inherit_expectation: yan_jing_an_yi_dian, display_name: "眼睛变暗点", audio: "voice_audio/中文/眼睛变暗点.mp3"}
+
+brighter_eyes:
+  inherit_expectation: darker_eyes
+  display_name: "Brighter eyes"
+  language: en
+  audio: "voice_audio/英文/Brighter eyes.mp3"
+  expected_protocol: "4F 01 01 15 5C"
+
+yan_jing_liang_yi_dian: {inherit_expectation: brighter_eyes, display_name: "眼睛亮一点", language: zh, audio: "voice_audio/中文/眼睛亮一点.mp3"}
+yan_jing_bian_liang_dian: {inherit_expectation: yan_jing_liang_yi_dian, display_name: "眼睛变亮点", audio: "voice_audio/中文/眼睛变亮点.mp3"}
+
+close_your_eyes:
+  display_name: "close your eyes"
+  language: en
+  audio: "voice_audio/英文/close your eyes.mp3"
+  expected_protocol: "4F 01 01 16 55"
+  audio_logs: *random_audio
+  motor_logs: *head_up_motor
+
+bi_shang_yan_jing: {inherit_expectation: close_your_eyes, display_name: "闭上眼睛", language: zh, audio: "voice_audio/中文/闭上眼睛.mp3"}
+
+darkest_eyes:
+  inherit_expectation: darker_eyes
+  display_name: "Darkest eyes"
+  language: en
+  audio: "voice_audio/英文/Darkest eyes.mp3"
+  expected_protocol: "4F 01 01 17 52"
+
+yan_jing_zui_an: {inherit_expectation: darkest_eyes, display_name: "眼睛最暗", language: zh, audio: "voice_audio/中文/眼睛最暗.mp3"}
+yan_jing_tiao_dao_zui_an: {inherit_expectation: yan_jing_zui_an, display_name: "眼睛调到最暗", audio: "voice_audio/中文/眼睛调到最暗.mp3"}
+
+brightest_eyes:
+  inherit_expectation: darker_eyes
+  display_name: "brightest eyes"
+  language: en
+  audio: "voice_audio/英文/brightest eyes.mp3"
+  expected_protocol: "4F 01 01 18 7F"
+
+yan_jing_zui_liang: {inherit_expectation: brightest_eyes, display_name: "眼睛最亮", language: zh, audio: "voice_audio/中文/眼睛最亮.mp3"}
+yan_jing_tiao_dao_zui_liang: {inherit_expectation: yan_jing_zui_liang, display_name: "眼睛调到最亮", audio: "voice_audio/中文/眼睛调到最亮.mp3"}
+
+volume_up:
+  display_name: "Volume up"
+  language: en
+  audio: "voice_audio/英文/Volume up.mp3"
+  expected_protocol: "4F 02 01 01 8D"
+  eye_logs: {required: ["eye_volume_up.gif"]}
+  audio_logs: *random_audio
+  motor_logs: *head_up_motor
+
+zeng_da_yin_liang: {inherit_expectation: volume_up, display_name: "增大音量", language: zh, audio: "voice_audio/中文/增大音量.mp3"}
+yin_liang_gao_yi_dian: {inherit_expectation: zeng_da_yin_liang, display_name: "音量高一点", audio: "voice_audio/中文/音量高一点.mp3"}
+
+volume_down:
+  inherit_expectation: volume_up
+  display_name: "Volume down"
+  language: en
+  audio: "voice_audio/英文/Volume down.mp3"
+  expected_protocol: "4F 02 01 02 84"
+  eye_logs: {required: ["eye_volume_down.gif"]}
+
+jian_xiao_yin_liang: {inherit_expectation: volume_down, display_name: "减小音量", language: zh, audio: "voice_audio/中文/减小音量.mp3"}
+yin_liang_di_yi_dian: {inherit_expectation: jian_xiao_yin_liang, display_name: "音量低一点", audio: "voice_audio/中文/音量低一点.mp3"}
+
+mute_sound:
+  display_name: "Mute sound"
+  language: en
+  audio: "voice_audio/英文/Mute sound.mp3"
+  expected_protocol: "4F 02 01 03 83"
+  tags: [stateful]
+  eye_logs: {required: ["eye_mute.gif"]}
+  cleanup: {audio: "voice_audio/英文/Turn sound on.mp3", protocol: "4F 02 01 04 96", label: "restore sound"}
+
+jing_yin: {inherit_expectation: mute_sound, display_name: "静音", language: zh, audio: "voice_audio/中文/静音.mp3", cleanup: {audio: "voice_audio/中文/取消静音.mp3", protocol: "4F 02 01 04 96", label: "恢复声音"}}
+
+turn_sound_on:
+  display_name: "Turn sound on"
+  language: en
+  audio: "voice_audio/英文/Turn sound on.mp3"
+  expected_protocol: "4F 02 01 04 96"
+  tags: [stateful]
+  eye_logs: {required: ["eye_not_mute.gif"]}
+  audio_logs: {required: ["/0007.mp3"]}
+
+qu_xiao_jing_yin: {inherit_expectation: turn_sound_on, display_name: "取消静音", language: zh, audio: "voice_audio/中文/取消静音.mp3"}
+
+study_wake_words:
+  display_name: "STUDY-WAKE-UP-WORDS"
+  language: en
+  audio: "voice_audio/英文/STUDY-WAKE-UP-WORDS.mp3"
+  expected_protocol: "4F 05 01 01 9B"
+  tags: [stateful]
+  cleanup: {audio: "voice_audio/英文/exit the study.mp3", protocol: "4F 05 01 02 92", label: "exit wake-word study"}
+
+xue_xi_huan_xing_ci: {inherit_expectation: study_wake_words, display_name: "学习唤醒词", language: zh, audio: "voice_audio/中文/学习唤醒词.mp3", cleanup: {audio: "voice_audio/中文/退出学习.mp3", protocol: "4F 05 01 02 92", label: "退出唤醒词学习"}}
+
+exit_the_study:
+  display_name: "exit the study"
+  language: en
+  audio: "voice_audio/英文/exit the study.mp3"
+  expected_protocol: "4F 05 01 02 92"
+  tags: [stateful]
+
+tui_chu_xue_xi: {inherit_expectation: exit_the_study, display_name: "退出学习", language: zh, audio: "voice_audio/中文/退出学习.mp3"}
+
+remove_wake_words:
+  display_name: "REMOVE-WAKE-UP-WORDS"
+  language: en
+  audio: "voice_audio/英文/REMOVE-WAKE-UP-WORDS.mp3"
+  expected_protocol: "4F 05 01 03 95"
+  tags: [stateful]
+
+shan_chu_huan_xing_ci: {inherit_expectation: remove_wake_words, display_name: "删除唤醒词", language: zh, audio: "voice_audio/中文/删除唤醒词.mp3"}
+
+qie_huan_ying_wen:
+  display_name: "切换英文"
+  language: zh
+  audio: "voice_audio/中文/切换英文.mp3"
+  expected_protocol: "4F 01 01 19 78"
+  tags: [stateful]
+  cleanup: {audio: "voice_audio/英文/Switch to Chinese.mp3", protocol: "4F 01 01 1A 71", label: "切回中文"}
+
+switch_to_chinese:
+  display_name: "Switch to Chinese"
+  language: en
+  audio: "voice_audio/英文/Switch to Chinese.mp3"
+  expected_protocol: "4F 01 01 1A 71"
+  tags: [stateful]

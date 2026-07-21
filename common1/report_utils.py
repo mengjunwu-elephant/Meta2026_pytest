@@ -32,7 +32,7 @@ def attach_text(name: str, content: str) -> None:
     allure.attach(content, name=name, attachment_type=allure.attachment_type.TEXT)
 
 
-def attach_json(name: str, content: dict[str, Any]) -> None:
+def attach_json(name: str, content: Any) -> None:
     if allure is None:
         return
     allure.attach(
