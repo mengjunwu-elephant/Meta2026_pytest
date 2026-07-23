@@ -35,6 +35,8 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     for item in items:
         callspec = getattr(item, "callspec", None)
         case_key = callspec.params.get("case_key") if callspec else None
+        if case_key is None:
+            case_key = getattr(getattr(item, "obj", None), "_voice_case_key", None)
         expectation = expectations.get(case_key) if case_key else None
         if expectation is None:
             selected.append(item)

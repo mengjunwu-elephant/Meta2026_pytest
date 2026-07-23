@@ -172,8 +172,8 @@ allure generate results/allure-results -o results/allure-report --clean
 语音用例入口是参数化测试：
 
 ```text
-testcases/voice/test_voice_commands.py::test_voice_command[hello_meta]
-testcases/voice/test_voice_commands.py::test_voice_command[hi_meta]
+testcases/voice/test_voice_commands.py::test_voice_hello_meta
+testcases/voice/test_voice_commands.py::test_voice_hi_meta
 ```
 
 触摸用例入口也是参数化测试：
@@ -230,7 +230,7 @@ expected_protocol: "WAKE_PROTOCOL"
 - `results/`、`.pytest_cache/`、`__pycache__/` 等运行产物已被 `.gitignore` 排除。
 ## 全量中英文语音测试执行步骤
 
-当前语音测试共覆盖 90 条音频：中文 52 条、英文 38 条，对应 34 类设备协议行为。英文用例执行前会自动切换到英文并进行英文唤醒，执行结束后自动恢复中文；测试开始时设备应处于中文模式。
+当前语音测试共覆盖 90 条音频：中文 52 条、英文 38 条，对应 34 类设备协议行为。每条用例先用源语言唤醒，再切换到目标语言，最后播放并验证目标指令。英文目标的主路径是“你好，米塔 → 切换英文 → 目标英文指令”；中文目标的主路径是“hi, Meta → Switch to Chinese → 目标中文指令”。如果设备已经处于目标语言，框架会改用目标语言唤醒确认并直接执行目标指令。
 
 ### 1. 安装依赖
 
@@ -277,7 +277,7 @@ pytest testcases/voice/test_voice_commands.py --voice-language zh --metacat-seri
 python main.py --suite voice --language en --no-interactive-case --serial-port COM6
 ```
 
-该命令执行全部 38 条英文音频。每条英文用例会完成“切换英文 → 英文唤醒 → 正式指令 → 恢复中文”的状态隔离。也可以直接使用 pytest：
+该命令执行全部 38 条英文音频。每条英文用例的主路径为“你好，米塔 → 切换英文 → 正式指令”；若设备已经处于英文模式，则使用“hi, Meta → 正式指令”的兜底路径。也可以直接使用 pytest：
 
 ```powershell
 pytest testcases/voice/test_voice_commands.py --voice-language en --metacat-serial-port COM6 --alluredir=results/allure-results

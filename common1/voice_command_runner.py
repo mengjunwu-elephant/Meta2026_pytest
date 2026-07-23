@@ -50,8 +50,22 @@ def _play_control(
 
 def _wake_command(language: str) -> ControlCommand:
     if language == "en":
-        return ControlCommand("voice_audio/英文/hello,meta.mp3", WAKE_PROTOCOL, "English wake-up")
+        return ControlCommand("voice_audio/英文/hi,meta.mp3", WAKE_PROTOCOL, "English wake-up")
     return ControlCommand("voice_audio/中文/你好，米塔.mp3", WAKE_PROTOCOL, "Chinese wake-up")
+
+
+def _switch_language_command(language: str) -> ControlCommand:
+    if language == "en":
+        return ControlCommand(
+            "voice_audio/中文/切换英文.mp3",
+            SWITCH_EN_PROTOCOL,
+            "switch to English",
+        )
+    return ControlCommand(
+        "voice_audio/英文/Switch to Chinese.mp3",
+        SWITCH_ZH_PROTOCOL,
+        "switch to Chinese",
+    )
 
 
 def _custom_cleanup(expectation: dict[str, Any]) -> ControlCommand | None:
@@ -67,24 +81,24 @@ def _prepare_case(
     audio_player: AudioPlayer,
     cleanup_commands: list[ControlCommand],
 ) -> None:
-    language = expectation.get("language", "zh")
-    if language == "en":
+    target_language = expectation.get("language", "zh")
+    source_language = "zh" if target_language == "en" else "en"
+    try:
+        _play_control(_wake_command(source_language), serial_client, audio_player)
+    except TimeoutError:
+        logger.warning(
+            "Source-language wake-up failed; verify target language directly: "
+            "source=%s, target=%s",
+            source_language,
+            target_language,
+        )
+        _play_control(_wake_command(target_language), serial_client, audio_player)
+    else:
         _play_control(
-            ControlCommand("voice_audio/中文/切换英文.mp3", SWITCH_EN_PROTOCOL, "switch to English"),
+            _switch_language_command(target_language),
             serial_client,
             audio_player,
         )
-        if not expectation.get("leaves_language_zh", False):
-            cleanup_commands.append(
-                ControlCommand(
-                    "voice_audio/英文/Switch to Chinese.mp3",
-                    SWITCH_ZH_PROTOCOL,
-                    "restore Chinese",
-                )
-            )
-
-    if not expectation.get("is_wake_command", False):
-        _play_control(_wake_command(language), serial_client, audio_player)
 
     cleanup = _custom_cleanup(expectation)
     if cleanup:

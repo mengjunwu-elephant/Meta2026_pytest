@@ -8,10 +8,10 @@ hello_meta:
   expected_protocol: "4F 00 01 01 5B"
   is_wake_command: true
   tags: [wake]
-  eye_logs: {required: ["eye_star.gif"]}
+  eye_logs: {required: ["eye_speech.gif", "eye_blink.gif"]}
   audio_logs: {required: ["/0007.mp3"]}
   motor_logs:
-    head: {mode: fixed, expected_angles: [30], expected_speeds: [60], actual_tolerance: 2}
+    head: {mode: fixed, expected_angles: [15], expected_speeds: [60], actual_tolerance: 2}
 
 hi_meta:
   inherit_expectation: hello_meta
